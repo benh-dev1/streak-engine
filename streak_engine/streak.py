@@ -18,18 +18,20 @@ def planned_sessions_on(plan, day):
     return len(plan.get(day.weekday(), []))
 
 
-def calculate_streak(plan, completed, now):
+def calculate_streak(plan, completed, now, start_date=None):
     """Count planned workouts completed in the current streak.
 
     Each Sunday-Saturday week has one grace day: the first day with a missed
     workout is forgiven, the second one resets the streak.
     Today's unfinished workouts do not break the streak, since the day is not over.
+    Tracking starts at start_date, or at the first logged workout without one.
     Workouts on unplanned days, and extra workouts beyond the plan, are ignored.
     """
     done_per_day = count_workouts_per_day(completed)
     today = now.date()
-    # Tracking starts at the first logged workout; earlier days are not misses.
-    day = min(done_per_day, default=today)
+    day = start_date or min(done_per_day, default=today)
+    if day > today:
+        return 0
     streak = 0
     graced_week = None
     while day < today:

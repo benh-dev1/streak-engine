@@ -120,3 +120,27 @@ def test_sunday_and_saturday_misses_are_in_the_same_week():
     plan = {SAT: [time(7, 0)], SUN: [time(7, 0)]}
     log = [workout(5)]  # skipped Sun 6, Sat 12
     assert calculate_streak(plan, log, datetime(2026, 12, 13, 9, 0)) == 0
+
+
+def test_missed_first_day_uses_the_grace_day():
+    log = [workout(9)]  # joined Mon 7 and skipped it, then skipped Fri 11
+    now = datetime(2026, 12, 12, 12, 0)
+    assert calculate_streak(MON_WED_FRI, log, now, start_date=date(2026, 12, 7)) == 0
+
+
+def test_one_missed_first_day_is_forgiven():
+    log = [workout(9), workout(11)]  # joined Mon 7 and skipped it
+    now = datetime(2026, 12, 12, 12, 0)
+    assert calculate_streak(MON_WED_FRI, log, now, start_date=date(2026, 12, 7)) == 2
+
+
+def test_workouts_before_start_date_are_ignored():
+    log = [workout(4), workout(7)]
+    now = datetime(2026, 12, 8, 9, 0)
+    assert calculate_streak(MON_WED_FRI, log, now, start_date=date(2026, 12, 7)) == 1
+
+
+def test_start_date_after_today_gives_zero_streak():
+    start = date(2026, 12, 18)
+    log = [workout(16)]
+    assert calculate_streak(MON_WED_FRI, log, WED_16_EVENING, start_date=start) == 0
