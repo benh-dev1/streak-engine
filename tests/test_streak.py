@@ -6,7 +6,7 @@ from streak_engine.streak import (
     planned_sessions_on,
 )
 
-MON, WED, FRI = 0, 2, 4
+MON, WED, FRI, SAT, SUN = 0, 2, 4, 5, 6
 MON_WED_FRI = {MON: [time(7, 0)], WED: [time(7, 0)], FRI: [time(7, 0)]}
 
 # December 2026: Mon 7, Wed 9, Fri 11, Mon 14, Wed 16
@@ -89,7 +89,7 @@ def test_one_missed_day_in_a_week_is_forgiven():
     assert calculate_streak(MON_WED_FRI, log, WED_16_EVENING) == 4
 
 
-def test_grace_day_resets_on_monday():
+def test_grace_day_resets_in_a_new_week():
     log = [workout(7), workout(9), workout(16)]  # skipped Fri 11, Mon 14
     assert calculate_streak(MON_WED_FRI, log, WED_16_EVENING) == 3
 
@@ -108,3 +108,15 @@ def test_partly_missed_day_uses_grace_and_keeps_done_workouts():
 
 def test_plan_with_only_empty_days_gives_zero_streak():
     assert calculate_streak({MON: []}, [workout(14)], WED_16_EVENING) == 0
+
+
+def test_saturday_and_sunday_misses_are_in_different_weeks():
+    plan = {SAT: [time(7, 0)], SUN: [time(7, 0)]}
+    log = [workout(5), workout(6)]  # skipped Sat 12, Sun 13
+    assert calculate_streak(plan, log, datetime(2026, 12, 14, 9, 0)) == 2
+
+
+def test_sunday_and_saturday_misses_are_in_the_same_week():
+    plan = {SAT: [time(7, 0)], SUN: [time(7, 0)]}
+    log = [workout(5)]  # skipped Sun 6, Sat 12
+    assert calculate_streak(plan, log, datetime(2026, 12, 13, 9, 0)) == 0
