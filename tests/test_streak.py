@@ -42,13 +42,13 @@ def test_all_planned_workouts_completed():
 
 
 def test_skipped_day_resets_streak():
-    log = [workout(7), workout(11), workout(14), workout(16)]  # skipped Wed 9
+    log = [workout(4), workout(11), workout(14), workout(16)]  # skipped Mon 7, Wed 9
     assert calculate_streak(MON_WED_FRI, log, WED_16_EVENING) == 3
 
 
 def test_most_recent_past_day_skipped_gives_zero():
-    log = [workout(7), workout(9), workout(11)]  # skipped Mon 14
-    now = datetime(2026, 12, 15, 12, 0)
+    log = [workout(7), workout(9), workout(11)]  # skipped Mon 14, Wed 16
+    now = datetime(2026, 12, 17, 12, 0)
     assert calculate_streak(MON_WED_FRI, log, now) == 0
 
 
@@ -69,9 +69,9 @@ def test_two_planned_workouts_same_day_both_done():
 
 
 def test_two_planned_workouts_same_day_one_missed_breaks_streak():
-    plan = {MON: [time(7, 0), time(18, 0)]}
-    log = [workout(7), workout(7, 18), workout(14)]
-    assert calculate_streak(plan, log, datetime(2026, 12, 15, 9, 0)) == 0
+    plan = {MON: [time(7, 0), time(18, 0)], WED: [time(7, 0)]}
+    log = [workout(7), workout(7, 18), workout(9), workout(14)]  # skipped Wed 16
+    assert calculate_streak(plan, log, datetime(2026, 12, 17, 9, 0)) == 0
 
 
 def test_extra_workouts_on_same_day_count_once_per_plan():
@@ -82,3 +82,29 @@ def test_extra_workouts_on_same_day_count_once_per_plan():
 def test_future_workouts_are_ignored():
     log = [workout(14), workout(18)]  # Fri 18 is after now
     assert calculate_streak(MON_WED_FRI, log, datetime(2026, 12, 15, 9, 0)) == 1
+
+
+def test_one_missed_day_in_a_week_is_forgiven():
+    log = [workout(7), workout(11), workout(14), workout(16)]  # skipped Wed 9
+    assert calculate_streak(MON_WED_FRI, log, WED_16_EVENING) == 4
+
+
+def test_grace_day_resets_on_monday():
+    log = [workout(7), workout(9), workout(16)]  # skipped Fri 11, Mon 14
+    assert calculate_streak(MON_WED_FRI, log, WED_16_EVENING) == 3
+
+
+def test_second_miss_in_week_resets_from_that_day():
+    # Mon 7 is forgiven, Fri 11 breaks, so Wed 9 is lost too.
+    log = [workout(4), workout(9), workout(14), workout(16)]
+    assert calculate_streak(MON_WED_FRI, log, WED_16_EVENING) == 2
+
+
+def test_partly_missed_day_uses_grace_and_keeps_done_workouts():
+    plan = {MON: [time(7, 0), time(18, 0)]}
+    log = [workout(7), workout(7, 18), workout(14)]
+    assert calculate_streak(plan, log, datetime(2026, 12, 15, 9, 0)) == 3
+
+
+def test_plan_with_only_empty_days_gives_zero_streak():
+    assert calculate_streak({MON: []}, [workout(14)], WED_16_EVENING) == 0
