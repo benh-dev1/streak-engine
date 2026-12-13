@@ -14,8 +14,16 @@ def reminders_on(plan, day, minutes_before):
     return [datetime.combine(day, workout) - lead for workout in workout_times]
 
 
+def check_weekdays(plan):
+    """Raise ValueError if any plan key is not a weekday from 0 to 6."""
+    for day in plan:
+        if day not in range(7):
+            raise ValueError(f"Plan weekday must be 0-6, got {day!r}")
+
+
 def next_reminders(plan, now, count=3, minutes_before=30):
     """Return the next `count` reminder times strictly after now."""
+    check_weekdays(plan)
     if not any(plan.values()):
         return []
     upcoming = []

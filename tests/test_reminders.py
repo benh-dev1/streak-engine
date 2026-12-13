@@ -1,6 +1,8 @@
 from datetime import date, datetime, time
 
-from streak_engine.reminders import next_reminders, reminders_on
+import pytest
+
+from streak_engine.reminders import check_weekdays, next_reminders, reminders_on
 
 MON, WED, FRI = 0, 2, 4
 MON_WED_FRI = {MON: [time(7, 0)], WED: [time(7, 0)], FRI: [time(7, 0)]}
@@ -78,3 +80,13 @@ def test_custom_minutes_before():
     assert next_reminders(MON_WED_FRI, at(14, 12), count=1, minutes_before=60) == [
         at(16, 6, 0)
     ]
+
+
+@pytest.mark.parametrize("bad_day", [7, -1, "monday"])
+def test_weekday_outside_0_to_6_raises(bad_day):
+    with pytest.raises(ValueError):
+        next_reminders({bad_day: [time(7, 0)]}, at(14, 12))
+
+
+def test_check_weekdays_accepts_every_day_0_to_6():
+    check_weekdays({day: [time(7, 0)] for day in range(7)})
