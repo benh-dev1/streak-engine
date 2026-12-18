@@ -5,7 +5,7 @@ The log is a list of datetimes when the user completed a workout.
 """
 
 from collections import Counter
-from datetime import timedelta
+from datetime import date, datetime, timedelta
 
 
 def count_workouts_per_day(completed):
@@ -25,8 +25,14 @@ def calculate_streak(plan, completed, now, start_date=None):
     workout is forgiven, the second one resets the streak.
     Today's unfinished workouts do not break the streak, since the day is not over.
     Tracking starts at start_date, or at the first logged workout without one.
+    Raises TypeError if start_date is not a date (a datetime is rejected too).
     Workouts on unplanned days, and extra workouts beyond the plan, are ignored.
     """
+    # datetime is a subclass of date, so it needs its own check.
+    if start_date is not None and (
+        isinstance(start_date, datetime) or not isinstance(start_date, date)
+    ):
+        raise TypeError(f"start_date must be a date or None, got {type(start_date).__name__}")
     done_per_day = count_workouts_per_day(completed)
     today = now.date()
     day = start_date or min(done_per_day, default=today)
