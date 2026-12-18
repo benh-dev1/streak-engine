@@ -148,7 +148,7 @@ def test_start_date_after_today_gives_zero_streak():
     assert calculate_streak(MON_WED_FRI, log, WED_16_EVENING, start_date=start) == 0
 
 
-@pytest.mark.parametrize("bad", [datetime(2026, 12, 7, 9, 0), "2026-12-07", 20261207])
+@pytest.mark.parametrize("bad", [datetime(2026, 12, 7, 9, 0), "2026-12-07", 20261207, True])
 def test_start_date_must_be_a_date(bad):
     with pytest.raises(TypeError, match="start_date"):
         calculate_streak(MON_WED_FRI, [], WED_16_EVENING, start_date=bad)
@@ -160,14 +160,16 @@ def test_start_date_none_is_allowed():
 
 def test_start_date_today_counts_only_todays_workout():
     start = date(2026, 12, 16)
-    assert calculate_streak(MON_WED_FRI, [workout(16)], WED_16_EVENING, start_date=start) == 1
+    log = [workout(14), workout(16)]  # Mon 14 is before the start and ignored
+    assert calculate_streak(MON_WED_FRI, log, WED_16_EVENING, start_date=start) == 1
     assert calculate_streak(MON_WED_FRI, [], WED_16_EVENING, start_date=start) == 0
 
 
-def test_start_date_before_first_workout_uses_the_grace_day():
-    log = [workout(9)]  # joined Mon 7, skipped it, first workout Wed 9
-    now = datetime(2026, 12, 10, 12, 0)
-    assert calculate_streak(MON_WED_FRI, log, now, start_date=date(2026, 12, 7)) == 1
+def test_start_date_before_first_workout_counts_the_missed_days():
+    log = [workout(9)]  # skipped Mon 7 (grace), did Wed 9, skipped Fri 11 (reset)
+    now = datetime(2026, 12, 12, 12, 0)
+    assert calculate_streak(MON_WED_FRI, log, now, start_date=date(2026, 12, 7)) == 0
+    assert calculate_streak(MON_WED_FRI, log, now) == 1  # without it Mon 7 is never seen
 
 
 def test_mid_week_start_date_ignores_earlier_days():

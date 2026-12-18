@@ -25,6 +25,7 @@ def calculate_streak(plan, completed, now, start_date=None):
     workout is forgiven, the second one resets the streak.
     Today's unfinished workouts do not break the streak, since the day is not over.
     Tracking starts at start_date, or at the first logged workout without one.
+    Raises TypeError if start_date is not a date (a datetime is rejected too).
     Workouts on unplanned days, and extra workouts beyond the plan, are ignored.
     """
     # datetime is a subclass of date, so it needs its own check.
