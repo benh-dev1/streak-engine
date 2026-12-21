@@ -53,3 +53,19 @@ def calculate_streak(plan, completed, now, start_date=None):
             streak = 0
         day += timedelta(days=1)
     return streak + min(done_per_day[today], planned_sessions_on(plan, today))
+
+
+def longest_streak(plan, completed, now):
+    """Return the highest streak reached between the first logged workout and now.
+
+    Uses calculate_streak's rules by checking the streak as it stood on each
+    day from the first logged workout up to today, and keeping the highest.
+    Raises TypeError if now is not a datetime.
+    """
+    if not isinstance(now, datetime):
+        raise TypeError(f"now must be a datetime, got {type(now).__name__}")
+    if not completed:
+        return 0
+    days_tracked = (now.date() - min(count_workouts_per_day(completed))).days
+    checkpoints = (now - timedelta(days=back) for back in range(days_tracked + 1))
+    return max((calculate_streak(plan, completed, day) for day in checkpoints), default=0)

@@ -5,6 +5,7 @@ import pytest
 from streak_engine.streak import (
     calculate_streak,
     count_workouts_per_day,
+    longest_streak,
     planned_sessions_on,
 )
 
@@ -182,3 +183,66 @@ def test_empty_plan_with_start_date_gives_zero_streak():
     now = datetime(2026, 12, 12, 12, 0)
     assert calculate_streak({}, [], now, start_date=date(2026, 12, 7)) == 0
     assert calculate_streak({}, [workout(9)], now, start_date=date(2026, 12, 7)) == 0
+
+
+def test_longest_streak_empty_log_gives_zero():
+    assert longest_streak(MON_WED_FRI, [], WED_16_EVENING) == 0
+
+
+def test_longest_streak_empty_plan_gives_zero():
+    assert longest_streak({}, [workout(14), workout(16)], WED_16_EVENING) == 0
+    assert longest_streak({MON: []}, [workout(14)], WED_16_EVENING) == 0
+
+
+def test_longest_streak_matches_current_streak_when_unbroken():
+    log = [workout(7), workout(9), workout(11), workout(14), workout(16)]
+    assert longest_streak(MON_WED_FRI, log, WED_16_EVENING) == 5
+
+
+def test_longest_streak_keeps_earlier_longer_streak():
+    # Mon 7, Wed 9, Fri 11 done, then skipped Mon 14 (grace) and Wed 16 (reset).
+    log = [workout(7), workout(9), workout(11), workout(18)]
+    now = datetime(2026, 12, 18, 20, 0)
+    assert calculate_streak(MON_WED_FRI, log, now) == 1
+    assert longest_streak(MON_WED_FRI, log, now) == 3
+
+
+def test_longest_streak_second_miss_in_week_resets():
+    # Week of Sun 6: Mon 7 done, Wed 9 missed (grace), Fri 11 missed (reset).
+    # Week of Sun 13: Mon 14 and Wed 16 done.
+    log = [workout(7), workout(14), workout(16)]
+    assert longest_streak(MON_WED_FRI, log, WED_16_EVENING) == 2
+
+
+def test_longest_streak_one_miss_in_week_is_forgiven():
+    log = [workout(7), workout(11), workout(14), workout(16)]  # skipped Wed 9
+    assert longest_streak(MON_WED_FRI, log, WED_16_EVENING) == 4
+
+
+def test_longest_streak_today_not_done_yet_keeps_streak():
+    log = [workout(7), workout(9), workout(11), workout(14)]
+    assert longest_streak(MON_WED_FRI, log, datetime(2026, 12, 16, 6, 0)) == 4
+
+
+def test_longest_streak_ignores_unplanned_and_extra_workouts():
+    # Tue 15 is not planned, and the second workout on Mon 14 is extra.
+    log = [workout(14), workout(14, 18), workout(15), workout(16)]
+    assert longest_streak(MON_WED_FRI, log, WED_16_EVENING) == 2
+
+
+def test_longest_streak_ignores_future_workouts():
+    log = [workout(14), workout(16), workout(18)]  # Fri 18 is after now
+    assert longest_streak(MON_WED_FRI, log, WED_16_EVENING) == 2
+    assert longest_streak(MON_WED_FRI, [workout(18)], WED_16_EVENING) == 0
+
+
+def test_longest_streak_two_planned_workouts_same_day():
+    plan = {MON: [time(7, 0), time(18, 0)], WED: [time(7, 0)]}
+    log = [workout(7), workout(7, 18), workout(9)]  # Mon 14 missed (grace), Wed 16 missed
+    assert longest_streak(plan, log, datetime(2026, 12, 17, 9, 0)) == 3
+
+
+@pytest.mark.parametrize("bad", [date(2026, 12, 16), "2026-12-16", None])
+def test_longest_streak_now_must_be_a_datetime(bad):
+    with pytest.raises(TypeError, match="now"):
+        longest_streak(MON_WED_FRI, [workout(14)], bad)
