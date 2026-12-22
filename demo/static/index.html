@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>streak-engine demo</title>
+<style>
+/* Tokens from the apple-design skill (assets/apple-style.css), trimmed to what this page uses.
+   Light and dark follow the system setting only; there is no in-page switch. */
+:root {
+  color-scheme: light dark;
+  --bg-grouped: #f2f2f7;
+  --bg-cell: #ffffff;
+  --label: #000000;
+  --label-2: rgba(60, 60, 67, 0.73);
+  --label-3: rgba(60, 60, 67, 0.3);
+  --placeholder: rgba(60, 60, 67, 0.76);
+  --separator: rgba(60, 60, 67, 0.29);
+  --fill-2: rgba(120, 120, 128, 0.12);
+  --accent: #007aff;
+  --accent-fill: #0071ec;
+  --accent-text: #0062ce;
+  /* Page-specific status colors, chosen to reach 4.5:1 as text on --bg-cell and on --fill-2 over it. */
+  --green-text: #1f7a36;
+  --orange-text: #b23a00;
+  --red-text: #c4000f;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --radius-pill: 999px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --text-large-title: 2.125rem;
+  --text-title-2: 1.375rem;
+  --text-headline: 1.0625rem;
+  --text-body: 1.0625rem;
+  --text-subhead: 0.9375rem;
+  --text-footnote: 0.8125rem;
+  --text-caption-1: 0.75rem;
+  --dur-fast: 0.15s;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg-grouped: #000000;
+    --bg-cell: #1c1c1e;
+    --label: #ffffff;
+    --label-2: rgba(235, 235, 245, 0.6);
+    --label-3: rgba(235, 235, 245, 0.3);
+    --placeholder: rgba(235, 235, 245, 0.6);
+    --separator: rgba(84, 84, 88, 0.6);
+    --fill-2: rgba(120, 120, 128, 0.24);
+    --accent: #0a84ff;
+    --accent-fill: #0974df;
+    --accent-text: #3f9eff;
+    --green-text: #30d158;
+    --orange-text: #ff9f0a;
+    --red-text: #ff6961;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root { --label-2: rgba(60, 60, 67, 0.8); --label-3: rgba(60, 60, 67, 0.7); --separator: rgba(60, 60, 67, 0.7); }
+}
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+  :root { --label-2: rgba(235, 235, 245, 0.8); --label-3: rgba(235, 235, 245, 0.7); --separator: rgba(235, 235, 245, 0.5); }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; font-size: 100%; }
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: var(--text-body);
+  line-height: 1.3;
+  color: var(--label);
+  background: var(--bg-grouped);
+  -webkit-font-smoothing: antialiased;
+}
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+
+/* ---------- Layout: one column when narrow, two from 900px (skill suggestion) ---------- */
+.page {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + var(--space-6)) max(var(--space-4), env(safe-area-inset-right))
+           calc(env(safe-area-inset-bottom) + var(--space-8)) max(var(--space-4), env(safe-area-inset-left));
+}
+.columns { display: grid; gap: var(--space-6); }
+.column { display: grid; gap: var(--space-6); align-content: start; min-width: 0; }
+@media (min-width: 900px) {
+  .page { padding-left: var(--space-8); padding-right: var(--space-8); }
+  .columns { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-8); }
+}
+
+/* ---------- Header ---------- */
+.eyebrow { font-size: var(--text-footnote); color: var(--label-2); margin: 0 0 var(--space-1); }
+.demo-date {
+  font-size: var(--text-large-title); line-height: 1.2; font-weight: 700; letter-spacing: -0.02em;
+  margin: 0; font-variant-numeric: tabular-nums;
+}
+.source { font-size: var(--text-footnote); color: var(--label-2); margin: var(--space-2) 0 var(--space-6); }
+code, .mono { font-family: var(--font-mono); font-size: 0.92em; }
+
+/* ---------- Grouped sections ---------- */
+.section-header {
+  display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3);
+  padding: 0 var(--space-4) var(--space-2);
+  font-size: var(--text-footnote); color: var(--label-2); text-transform: uppercase; letter-spacing: 0.02em;
+}
+.section-header h2 { all: unset; }
+.section-footer { padding: var(--space-2) var(--space-4) 0; font-size: var(--text-footnote); line-height: 1.38; color: var(--label-2); }
+.card { background: var(--bg-cell); border-radius: var(--radius-lg); padding: var(--space-4); }
+.list { background: var(--bg-cell); border-radius: var(--radius-lg); overflow: hidden; margin: 0; padding: 0; }
+.row {
+  position: relative; display: flex; align-items: center; justify-content: space-between; gap: var(--space-4);
+  min-height: 44px; padding: 11px var(--space-4);
+}
+.row + .row::before {
+  content: ""; position: absolute; top: 0; left: var(--space-4); right: 0; height: 0.5px; background: var(--separator);
+}
+.row .name { min-width: 0; }
+.row .fn { display: block; margin-top: 2px; font-size: var(--text-caption-1); color: var(--label-2); font-family: var(--font-mono); }
+.row .val { text-align: right; font-variant-numeric: tabular-nums; white-space: pre-line; flex-shrink: 0; max-width: 60%; }
+
+/* ---------- Streak numbers ---------- */
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); margin-bottom: var(--space-6); }
+.stat { background: var(--bg-cell); border-radius: var(--radius-lg); padding: var(--space-4); min-width: 0; }
+.stat .label { font-size: var(--text-subhead); font-weight: 600; }
+.stat .v { font-size: 3rem; line-height: 1.1; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; margin: var(--space-1) 0; }
+.stat.current .v { color: var(--accent-text); }
+.stat .fn { font-size: var(--text-caption-1); color: var(--label-2); font-family: var(--font-mono); }
+@media (max-width: 599px) {
+  .list .row { flex-direction: column; align-items: flex-start; gap: var(--space-1); }
+  .list .row .val { text-align: left; max-width: none; }
+}
+
+/* ---------- Chat ---------- */
+#chat-log {
+  height: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-2);
+  padding: var(--space-1) 0 var(--space-3);
+}
+.msg {
+  max-width: 80%; padding: 8px 14px; border-radius: 18px; font-size: var(--text-body); line-height: 1.3;
+  unicode-bidi: plaintext; overflow-wrap: anywhere;
+}
+.msg.user { align-self: flex-end; background: var(--accent-fill); color: #ffffff; border-bottom-right-radius: 6px; }
+.msg.ok, .msg.ignored {
+  align-self: flex-start; background: var(--fill-2); border-bottom-left-radius: 6px;
+  display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-subhead);
+}
+.msg.ok { color: var(--green-text); }
+.msg.ignored { color: var(--orange-text); }
+.msg svg { flex-shrink: 0; }
+.msg.system { align-self: center; color: var(--label-2); font-size: var(--text-footnote); padding: var(--space-1) 0; }
+.composer { display: flex; gap: var(--space-2); }
+.field {
+  flex: 1; min-width: 0; min-height: 44px; padding: 0 var(--space-4); border: 0; border-radius: var(--radius-pill);
+  background: var(--fill-2); color: var(--label); font: 400 var(--text-body) / 1.2 var(--font);
+}
+.field::placeholder { color: var(--placeholder); }
+.field:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
+.chip {
+  display: inline-block; padding: 2px 10px; border-radius: var(--radius-pill); background: var(--fill-2);
+  color: var(--label); font-size: var(--text-subhead); unicode-bidi: isolate;
+}
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  min-height: 44px; min-width: 44px; padding: 0 var(--space-5); border: 0; border-radius: var(--radius-pill);
+  font: 600 var(--text-headline) / 1 var(--font); cursor: pointer;
+  transition: transform var(--dur-fast) ease-out, opacity var(--dur-fast) ease-out;
+}
+.btn:active { transform: scale(0.97); opacity: 0.85; }
+.btn--prominent { background: var(--accent-fill); color: #ffffff; }
+.btn--tinted { background: var(--fill-2); color: var(--accent-text); }
+.btn--plain { background: none; color: var(--accent-text); font-weight: 400; padding: 0 var(--space-3); }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+#error { color: var(--red-text); font-size: var(--text-subhead); }
+#error:empty { display: none; }
+
+/* ---------- Week strip ---------- */
+.week-title { display: flex; justify-content: space-between; align-items: baseline; margin: var(--space-5) 0 var(--space-3); }
+.week-title .t { font-size: var(--text-headline); font-weight: 600; }
+.week-title .r { font-size: var(--text-footnote); color: var(--label-2); font-variant-numeric: tabular-nums; }
+.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-1); }
+.day {
+  display: flex; flex-direction: column; align-items: center; gap: var(--space-1);
+  padding: var(--space-2) 0; border-radius: var(--radius-sm); font-variant-numeric: tabular-nums;
+}
+.day .dn { font-size: var(--text-caption-1); color: var(--label-2); font-weight: 600; }
+.day .ring {
+  width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
+  font-size: var(--text-footnote); font-weight: 600; background: var(--fill-2); color: var(--label);
+}
+.day.done .ring { background: var(--accent-fill); color: #ffffff; }
+.day.future .ring { background: none; border: 1px dashed var(--separator); color: var(--label-2); }
+.day .dd { font-size: var(--text-caption-1); color: var(--label-2); }
+.day.current { background: var(--fill-2); }
+.day.current .dn, .day.current .dd { color: var(--accent-text); }
+.legend { margin-top: var(--space-3); font-size: var(--text-footnote); line-height: 1.38; color: var(--label-2); }
+
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <p class="eyebrow">streak-engine demo · demo day</p>
+    <h1 class="demo-date" id="demo-date" aria-live="polite">…</h1>
+    <p class="source">Every number is computed by <code>benh-dev1/streak-engine</code> (main @ 2ab50dc). Times are Asia/Jerusalem.</p>
+  </header>
+
+  <div class="columns">
+    <div class="column">
+      <section aria-labelledby="chat-h">
+        <div class="section-header"><h2 id="chat-h">Chat</h2></div>
+        <div class="card">
+          <div id="chat-log" aria-live="polite"></div>
+          <form id="chat-form" class="composer">
+            <label for="chat-input" class="visually-hidden">Message</label>
+            <input type="text" id="chat-input" class="field" dir="auto" autocomplete="off" placeholder="Message">
+            <button type="submit" class="btn btn--prominent">Send</button>
+          </form>
+        </div>
+        <div class="section-footer">
+          Only these messages log a workout, after trimming spaces:
+          <div class="chips" id="accepted"></div>
+        </div>
+      </section>
+
+      <section aria-labelledby="day-h">
+        <div class="section-header"><h2 id="day-h">Day</h2></div>
+        <div class="card">
+          <div class="actions">
+            <button id="next-day" class="btn btn--prominent">Next Day</button>
+            <button id="reset" class="btn btn--plain">Reset Demo</button>
+            <span id="error" role="alert"></span>
+          </div>
+          <div class="week-title"><span class="t">This Week</span><span class="r" id="week-range"></span></div>
+          <div class="week" id="week" role="list"></div>
+          <p class="legend">Each day shows workouts logged / planned. The demo clock stays at <b id="clock">12:00</b> on the demo day and does not follow the real clock.</p>
+        </div>
+      </section>
+    </div>
+
+    <div class="column">
+      <section aria-labelledby="vars-h">
+        <div class="section-header"><h2 id="vars-h">Variables</h2></div>
+        <div class="stats">
+          <div class="stat current">
+            <div class="label">Current Streak</div>
+            <div class="v" id="v-streak">–</div>
+            <div class="fn">calculate_streak(<wbr>plan, log, now, start_date)</div>
+          </div>
+          <div class="stat">
+            <div class="label">Longest Streak</div>
+            <div class="v" id="v-longest">–</div>
+            <div class="fn">longest_streak(<wbr>plan, log, now)</div>
+          </div>
+        </div>
+        <div class="list">
+          <div class="row"><span class="name">Demo day<span class="fn">now</span></span><span class="val" id="v-now"></span></div>
+          <div class="row"><span class="name">Week (Sun–Sat)</span><span class="val" id="v-week"></span></div>
+          <div class="row"><span class="name">Planned today<span class="fn">planned_sessions_on(<wbr>plan, today)</span></span><span class="val" id="v-planned"></span></div>
+          <div class="row"><span class="name">Workouts per day<span class="fn">count_workouts_per_day(<wbr>log)</span></span><span class="val" id="v-perday"></span></div>
+          <div class="row"><span class="name">Next reminders<span class="fn">next_reminders(<wbr>plan, now)</span></span><span class="val" id="v-reminders"></span></div>
+          <div class="row"><span class="name">Tracking start<span class="fn">start_date</span></span><span class="val" id="v-start"></span></div>
+        </div>
+        <div class="section-footer">Reminders come 30 minutes before each planned workout.</div>
+      </section>
+
+      <section aria-labelledby="plan-h">
+        <div class="section-header"><h2 id="plan-h">Plan</h2></div>
+        <div class="list" id="plan"></div>
+        <div class="section-footer">Grace rule (from <code>calculate_streak</code>): in each Sunday–Saturday week the first missed planned day is forgiven; the second resets the streak to 0. Today's unfinished workout does not break the streak.</div>
+      </section>
+    </div>
+  </div>
+</div>
+<script>
+const KEY = "streak-engine-demo-state";
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const ENGINE_DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]; // streak_engine: 0 = Monday
+const ICON_OK = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const ICON_NO = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.75"/><path d="M5.5 8h5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg>';
+let state = null;
+let planTimes = {};
+
+const $ = (id) => document.getElementById(id);
+const parseDay = (iso) => new Date(iso + "T00:00:00Z");
+const isoDay = (d) => d.toISOString().slice(0, 10);
+const pretty = (iso) => parseDay(iso).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const prettyTime = (iso) => { const [d, t] = iso.split("T"); return `${DAYS[parseDay(d).getUTCDay()]} ${d} ${t}`; };
+
+async function call(path, body) {
+  const res = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || res.statusText);
+  return data;
+}
+
+function addMessage(text, kind) {
+  const el = document.createElement("div");
+  el.className = "msg " + kind;
+  if (kind === "ok" || kind === "ignored") el.innerHTML = kind === "ok" ? ICON_OK : ICON_NO;
+  el.append(document.createTextNode(text));
+  $("chat-log").appendChild(el);
+  $("chat-log").scrollTop = $("chat-log").scrollHeight;
+}
+
+function render(data) {
+  state = data.state;
+  localStorage.setItem(KEY, JSON.stringify(state));
+  const v = data.variables;
+  $("demo-date").textContent = pretty(v.demo_day);
+  $("v-now").textContent = prettyTime(v.demo_now);
+  $("v-week").textContent = `${v.week[0]} → ${v.week[1]}`;
+  $("week-range").textContent = `${v.week[0]} → ${v.week[1]}`;
+  $("v-planned").textContent = v.planned_today;
+  $("v-streak").textContent = v.current_streak;
+  $("v-longest").textContent = v.longest_streak;
+  $("v-start").textContent = state.start;
+  const perDay = Object.entries(v.workouts_per_day);
+  $("v-perday").textContent = perDay.length ? perDay.map(([d, n]) => `${d}: ${n}`).join("\n") : "None yet";
+  $("v-reminders").textContent = v.next_reminders.map(prettyTime).join("\n") || "None";
+  renderWeek(v);
+}
+
+function renderWeek(v) {
+  const box = $("week");
+  box.innerHTML = "";
+  const sunday = parseDay(v.week[0]);
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(sunday.getTime() + i * 86400000);
+    const iso = isoDay(d);
+    const engineDay = (d.getUTCDay() + 6) % 7;
+    const planned = (planTimes[engineDay] || []).length;
+    const done = v.workouts_per_day[iso] || 0;
+    const future = iso > v.demo_day;
+    const el = document.createElement("div");
+    el.setAttribute("role", "listitem");
+    el.className = "day" + (iso === v.demo_day ? " current" : "") + (future ? " future" : "") + (!future && done >= planned && planned > 0 ? " done" : "");
+    el.innerHTML = `<span class="dn">${DAYS[i]}</span><span class="ring"></span><span class="dd">${iso.slice(8)}</span>`;
+    el.querySelector(".ring").textContent = future ? "" : `${done}/${planned}`;
+    el.setAttribute("aria-label", `${DAYS[i]} ${iso}: ` + (future ? "not reached yet" : `${done} of ${planned} logged`) + (iso === v.demo_day ? ", demo day" : ""));
+    box.appendChild(el);
+  }
+}
+
+function renderPlan(plan) {
+  planTimes = plan;
+  const list = $("plan");
+  list.innerHTML = "";
+  for (const [day, times] of Object.entries(plan)) {
+    const row = document.createElement("div");
+    row.className = "row";
+    row.innerHTML = `<span class="name"><span class="fn"></span></span><span class="val"></span>`;
+    row.querySelector(".name").prepend(ENGINE_DAYS[day]);
+    row.querySelector(".fn").textContent = `weekday ${day}`;
+    row.querySelector(".val").textContent = `${times.join(", ")} · ${times.length} workout`;
+    list.appendChild(row);
+  }
+}
+
+async function guard(fn) {
+  $("error").textContent = "";
+  try { await fn(); } catch (e) { $("error").textContent = e.message; }
+}
+
+$("chat-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const text = $("chat-input").value;
+  if (!text) return;
+  $("chat-input").value = "";
+  addMessage(text, "user");
+  guard(async () => {
+    const data = await call("/api/message", { state, message: text });
+    render(data);
+    if (data.logged) addMessage(`Logged a workout on ${data.variables.demo_day}.`, "ok");
+    else addMessage("Ignored: not a workout message.", "ignored");
+  });
+});
+
+$("next-day").addEventListener("click", () => guard(async () => {
+  const data = await call("/api/next-day", { state });
+  render(data);
+  addMessage(`Moved to ${pretty(data.variables.demo_day)}`, "system");
+}));
+
+$("reset").addEventListener("click", () => guard(async () => {
+  localStorage.removeItem(KEY);
+  $("chat-log").innerHTML = "";
+  await boot();
+}));
+
+async function boot() {
+  const fresh = await call("/api/reset", {});
+  renderPlan(fresh.plan);
+  $("accepted").innerHTML = "";
+  for (const m of fresh.workout_messages) {
+    const chip = document.createElement("bdi");
+    chip.className = "chip";
+    chip.dir = "auto";
+    chip.textContent = m;
+    $("accepted").appendChild(chip);
+  }
+  const saved = JSON.parse(localStorage.getItem(KEY) || "null");
+  if (saved) {
+    try { render(await call("/api/state", { state: saved })); return; } catch (e) { localStorage.removeItem(KEY); }
+  }
+  render(fresh);
+  addMessage(`Demo started on ${pretty(fresh.variables.demo_day)}`, "system");
+}
+
+guard(boot);
+</script>
+</body>
+</html>
