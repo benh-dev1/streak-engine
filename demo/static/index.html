@@ -238,6 +238,7 @@ code, .mono { font-family: var(--font-mono); font-size: 0.92em; }
             <label for="chat-input" class="visually-hidden">Message</label>
             <input type="text" id="chat-input" class="field" dir="auto" autocomplete="off" placeholder="Message">
             <button type="submit" class="btn btn--prominent">Send</button>
+            <button type="button" id="quick-workout" class="btn btn--tinted" data-message="workout">Quick Workout</button>
           </form>
         </div>
         <div class="section-footer">
@@ -387,11 +388,7 @@ async function guard(fn) {
   try { await fn(); } catch (e) { $("error").textContent = e.message; }
 }
 
-$("chat-form").addEventListener("submit", (e) => {
-  e.preventDefault();
-  const text = $("chat-input").value;
-  if (!text) return;
-  $("chat-input").value = "";
+function sendMessage(text) {
   addMessage(text, "user");
   guard(async () => {
     const data = await call("/api/message", { state, message: text });
@@ -399,7 +396,17 @@ $("chat-form").addEventListener("submit", (e) => {
     if (data.logged) addMessage(`Logged a workout on ${data.variables.demo_day}.`, "ok");
     else addMessage("Ignored: not a workout message.", "ignored");
   });
+}
+
+$("chat-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const text = $("chat-input").value;
+  if (!text) return;
+  $("chat-input").value = "";
+  sendMessage(text);
 });
+
+$("quick-workout").addEventListener("click", (e) => sendMessage(e.currentTarget.dataset.message));
 
 $("next-day").addEventListener("click", () => guard(async () => {
   const data = await call("/api/next-day", { state });
