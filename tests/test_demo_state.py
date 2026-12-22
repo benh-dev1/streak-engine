@@ -2,6 +2,7 @@ from datetime import date, datetime
 
 import pytest
 
+from demo.server import handle_api
 from demo.state import (
     PLAN,
     advance_day,
@@ -139,3 +140,42 @@ def test_second_missed_day_in_week_resets_streak():
 
 def test_todays_unfinished_workout_does_not_break_streak():
     assert variables(build("w", ">"))["current_streak"] == 1
+
+
+@pytest.mark.parametrize(
+    "steps",
+    [
+        [],
+        ["w"],
+        ["w", ">"],
+        ["w", ">", ">", "w", ">"],
+        ["w", ">", ">", "w", ">", ">", ">"],
+        ["w", "w", ">", "w", ">", ">", ">", ">", ">", ">", "w", ">"],
+        [">", ">", ">"],
+    ],
+)
+def test_total_workouts_matches_logged_count(steps):
+    state = build(*steps)
+    assert variables(state)["total_workouts"] == len(state["workouts"]) == steps.count("w")
+
+
+def test_total_workouts_starts_at_zero():
+    assert variables(new_state())["total_workouts"] == 0
+
+
+def test_total_workouts_counts_valid_workouts_across_days():
+    state = build("w", ">", "w", "w", ">")
+    assert variables(state)["total_workouts"] == 3
+
+
+def test_total_workouts_ignores_other_messages():
+    state, _ = handle_message(new_state(), "hello")
+    assert variables(state)["total_workouts"] == 0
+
+
+def test_total_workouts_resets_to_zero():
+    state = build("w", ">", "w")
+    assert variables(state)["total_workouts"] == 2
+    _, response = handle_api("/api/reset", {"state": state})
+    assert response["variables"]["total_workouts"] == 0
+    assert response["state"]["workouts"] == []
