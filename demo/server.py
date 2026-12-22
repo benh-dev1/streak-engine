@@ -33,6 +33,8 @@ def handle_api(path, body):
         if path == "/api/state":
             return reply(body["state"])
         if path == "/api/next-day":
+            if os.getenv("RAILWAY_ENVIRONMENT"):
+                return 500, {"error": "chaos drill: simulated production outage"}
             return reply(advance_day(body["state"]))
         if path == "/api/message":
             state, logged = handle_message(body["state"], body["message"])
