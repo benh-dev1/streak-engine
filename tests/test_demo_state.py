@@ -158,6 +158,8 @@ def test_total_workouts_ignores_other_messages():
 
 
 def test_total_workouts_resets_to_zero():
-    # The state lives in the browser; reset replaces it with a fresh one.
-    _, response = handle_api("/api/reset", {})
+    state = build("w", ">", "w")
+    assert variables(state)["total_workouts"] == 2
+    _, response = handle_api("/api/reset", {"state": state})
     assert response["variables"]["total_workouts"] == 0
+    assert response["state"]["workouts"] == []
