@@ -161,9 +161,9 @@ code, .mono { font-family: var(--font-mono); font-size: 0.92em; }
 .msg.ignored { color: var(--orange-text); }
 .msg svg { flex-shrink: 0; }
 .msg.system { align-self: center; color: var(--label-2); font-size: var(--text-footnote); padding: var(--space-1) 0; }
-.composer { display: flex; gap: var(--space-2); }
+.composer { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .field {
-  flex: 1; min-width: 0; min-height: 44px; padding: 0 var(--space-4); border: 0; border-radius: var(--radius-pill);
+  flex: 1 1 10rem; min-width: 0; min-height: 44px; padding: 0 var(--space-4); border: 0; border-radius: var(--radius-pill);
   background: var(--fill-2); color: var(--label); font: 400 var(--text-body) / 1.2 var(--font);
 }
 .field::placeholder { color: var(--placeholder); }
@@ -390,7 +390,7 @@ async function guard(fn) {
 
 function sendMessage(text) {
   addMessage(text, "user");
-  guard(async () => {
+  return guard(async () => {
     const data = await call("/api/message", { state, message: text });
     render(data);
     if (data.logged) addMessage(`Logged a workout on ${data.variables.demo_day}.`, "ok");
@@ -406,7 +406,12 @@ $("chat-form").addEventListener("submit", (e) => {
   sendMessage(text);
 });
 
-$("quick-workout").addEventListener("click", (e) => sendMessage(e.currentTarget.dataset.message));
+$("quick-workout").addEventListener("click", async () => {
+  const button = $("quick-workout");
+  button.disabled = true;
+  await sendMessage(button.dataset.message);
+  button.disabled = false;
+});
 
 $("next-day").addEventListener("click", () => guard(async () => {
   const data = await call("/api/next-day", { state });

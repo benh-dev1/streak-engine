@@ -1,4 +1,5 @@
 import json
+import re
 import threading
 import urllib.request
 from html.parser import HTMLParser
@@ -126,3 +127,16 @@ def test_second_tap_same_day_counts_workout_but_not_streak(server):
     assert second["logged"] is True
     assert second["variables"]["total_workouts"] == 2
     assert second["variables"]["current_streak"] == 1
+
+
+def test_composer_wraps_on_narrow_screens(server):
+    composer_rule = re.search(r"\.composer \{([^}]*)\}", get_page(server)).group(1)
+    assert "flex-wrap: wrap" in composer_rule
+
+
+def test_quick_workout_button_is_disabled_while_request_runs(server):
+    page = get_page(server)
+    handler = re.search(r'\$\("quick-workout"\)\.addEventListener\("click", async \(\) => \{(.*?)\n\}\);', page, re.S)
+    assert handler, "expected an async click handler for the Quick Workout button"
+    body = handler.group(1)
+    assert body.index("disabled = true") < body.index("await sendMessage") < body.index("disabled = false")
