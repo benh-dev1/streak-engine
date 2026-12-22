@@ -126,7 +126,6 @@ def test_variables_match_streak_engine_functions(steps):
     assert shown["current_streak"] == calculate_streak(PLAN, completed, now, start)
     assert shown["longest_streak"] == longest_streak(PLAN, completed, now)
     assert shown["next_reminders"] == [r.isoformat(timespec="minutes") for r in next_reminders(PLAN, now)]
-    assert shown["total_workouts"] == len(completed)
 
 
 def test_first_missed_day_in_week_is_forgiven():
@@ -141,6 +140,23 @@ def test_second_missed_day_in_week_resets_streak():
 
 def test_todays_unfinished_workout_does_not_break_streak():
     assert variables(build("w", ">"))["current_streak"] == 1
+
+
+@pytest.mark.parametrize(
+    "steps",
+    [
+        [],
+        ["w"],
+        ["w", ">"],
+        ["w", ">", ">", "w", ">"],
+        ["w", ">", ">", "w", ">", ">", ">"],
+        ["w", "w", ">", "w", ">", ">", ">", ">", ">", ">", "w", ">"],
+        [">", ">", ">"],
+    ],
+)
+def test_total_workouts_matches_logged_count(steps):
+    state = build(*steps)
+    assert variables(state)["total_workouts"] == len(state["workouts"]) == steps.count("w")
 
 
 def test_total_workouts_starts_at_zero():
