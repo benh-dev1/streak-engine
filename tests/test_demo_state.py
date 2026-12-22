@@ -2,6 +2,7 @@ from datetime import date, datetime
 
 import pytest
 
+from demo.server import handle_api
 from demo.state import (
     PLAN,
     advance_day,
@@ -125,6 +126,7 @@ def test_variables_match_streak_engine_functions(steps):
     assert shown["current_streak"] == calculate_streak(PLAN, completed, now, start)
     assert shown["longest_streak"] == longest_streak(PLAN, completed, now)
     assert shown["next_reminders"] == [r.isoformat(timespec="minutes") for r in next_reminders(PLAN, now)]
+    assert shown["total_workouts"] == len(completed)
 
 
 def test_first_missed_day_in_week_is_forgiven():
@@ -139,3 +141,23 @@ def test_second_missed_day_in_week_resets_streak():
 
 def test_todays_unfinished_workout_does_not_break_streak():
     assert variables(build("w", ">"))["current_streak"] == 1
+
+
+def test_total_workouts_starts_at_zero():
+    assert variables(new_state())["total_workouts"] == 0
+
+
+def test_total_workouts_counts_valid_workouts_across_days():
+    state = build("w", ">", "w", "w", ">")
+    assert variables(state)["total_workouts"] == 3
+
+
+def test_total_workouts_ignores_other_messages():
+    state, _ = handle_message(new_state(), "hello")
+    assert variables(state)["total_workouts"] == 0
+
+
+def test_total_workouts_resets_to_zero():
+    assert variables(build("w", ">", "w"))["total_workouts"] == 2
+    _, response = handle_api("/api/reset", {})
+    assert response["variables"]["total_workouts"] == 0

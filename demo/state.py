@@ -88,6 +88,7 @@ def variables(state):
         "demo_now": now.isoformat(timespec="minutes"),
         "week": [sunday.isoformat(), saturday.isoformat()],
         "workouts_per_day": {day.isoformat(): n for day, n in sorted(per_day.items())},
+        "total_workouts": len(workouts),
         "planned_today": planned_sessions_on(PLAN, today),
         "current_streak": calculate_streak(PLAN, workouts, now, start),
         "longest_streak": longest_streak(PLAN, workouts, now),
